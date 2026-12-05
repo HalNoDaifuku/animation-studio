@@ -44,6 +44,8 @@ jobs:
       RSSHUB_ACCESS_KEY: ${{ secrets.RSSHUB_ACCESS_KEY }}
       RSSHUB_BASE_URL_2: ${{ secrets.RSSHUB_BASE_URL_2 }}
       RSSHUB_ACCESS_KEY_2: ${{ secrets.RSSHUB_ACCESS_KEY_2 }}
+      RSSHUB_BASE_URL_3: ${{ secrets.RSSHUB_BASE_URL_3 }}
+      RSSHUB_ACCESS_KEY_3: ${{ secrets.RSSHUB_ACCESS_KEY_3 }}
       YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       WAYBACK_ACCESS_KEY: ${{ secrets.WAYBACK_ACCESS_KEY }}
       WAYBACK_SECRET_KEY: ${{ secrets.WAYBACK_SECRET_KEY }}
