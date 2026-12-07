@@ -7,7 +7,7 @@
 summary:
   enabled: true
   model: gemini-3.5-flash-lite      # モデルは頻繁に入れ替わる。使えなくなったら、公式のモデル一覧で新しい ID に変える
-  max_per_run: 20                   # 1回の実行で要約する差分の数(同じ差分を複数のチャンネルに送っても1件)。超えた分は、要約なしで差分のファイルだけ送る
+  max_per_run: 40                   # 1回の実行で要約する差分の数(実行が3時間おきなので、1時間おきのときの20から増やした)(同じ差分を複数のチャンネルに送っても1件)。超えた分は、要約なしで差分のファイルだけ送る
   max_input_chars: 20000            # AIに渡す差分の最大文字数(超えた分は省略して、その旨を要約に書く)
   timeout_seconds: 60
   request_interval_seconds: 4       # 呼び出しの間隔(毎分の上限に当たらないように)
@@ -105,7 +105,7 @@ summary:
 relevance:
   enabled: true
   model: gemini-3.5-flash-lite
-  max_per_run: 60
+  max_per_run: 120                  # 実行が3時間おきなので、1時間おきのときの60から増やした
   max_input_chars: 1500
   timeout_seconds: 60
   request_interval_seconds: 4
