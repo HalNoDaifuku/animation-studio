@@ -227,7 +227,7 @@ class UrlwatchE2E(unittest.TestCase):
         self.assertEqual([m for m in self.discord.messages() if "エラー" not in m["content"]], [])   # NEW は送らない
         errs = self.discord.messages(CH_ERR)
         self.assertEqual(len(errs), 1)                              # 404 は errors チャンネルへ
-        self.assertIn("消えるページ - CloverWorks", errs[0]["content"])
+        self.assertIn("消えるページ - 株式会社CloverWorks", errs[0]["content"])
         self.discord.requests.clear()
 
         self.go("--skip-new")                                       # 変更なし → 通知なし(エラーは継続して出る)
@@ -424,8 +424,8 @@ class UrlwatchE2E(unittest.TestCase):
 
     def test_report_file_and_generate_only(self):
         report = self.root / "r.txt"
-        report.write_text("=" * 75 + "\n01. CHANGED: 採用情報 - CloverWorks ( http://x/ )\n" + "=" * 75 + "\n\n" + "-" * 75 +
-                          "\nCHANGED: 採用情報 - CloverWorks ( http://x/ )\n" + "-" * 75 + "\n-古い\n+新しい\n", encoding="utf-8")
+        report.write_text("=" * 75 + "\n01. CHANGED: 採用情報 - 株式会社CloverWorks ( http://x/ )\n" + "=" * 75 + "\n\n" + "-" * 75 +
+                          "\nCHANGED: 採用情報 - 株式会社CloverWorks ( http://x/ )\n" + "-" * 75 + "\n-古い\n+新しい\n", encoding="utf-8")
         self.assertEqual(self.go("--report", str(report)), 0)
         self.assertTrue(any("+新しい" in m["content"] or any("+新しい" in f[1].decode() for f in m["files"]) for m in self.discord.messages()))
         self.assertEqual(self.go("--generate-only"), 0)
@@ -433,8 +433,8 @@ class UrlwatchE2E(unittest.TestCase):
 
     def test_baseline_records_without_notifying(self):
         report = self.root / "r.txt"
-        report.write_text("-" * 75 + "\nCHANGED: 採用情報 - CloverWorks ( http://x/ )\n" + "-" * 75 + "\n-古い\n+新しい\n"
-                          + "-" * 75 + "\nERROR: 消えるページ - CloverWorks ( http://x/gone )\n" + "-" * 75 + "\nHTTP 404\n", encoding="utf-8")
+        report.write_text("-" * 75 + "\nCHANGED: 採用情報 - 株式会社CloverWorks ( http://x/ )\n" + "-" * 75 + "\n-古い\n+新しい\n"
+                          + "-" * 75 + "\nERROR: 消えるページ - 株式会社CloverWorks ( http://x/gone )\n" + "-" * 75 + "\nHTTP 404\n", encoding="utf-8")
         self.assertEqual(self.go("--report", str(report), "--baseline"), 0)
         sent = " ".join(m["content"] for m in self.discord.messages())
         self.assertNotIn("+新しい", sent)               # 変更は通知しない
@@ -443,13 +443,13 @@ class UrlwatchE2E(unittest.TestCase):
     def test_summary_lists_jobs_missing_from_report(self):
         import io, contextlib
         report = self.root / "r.txt"
-        report.write_text("-" * 75 + "\nNEW: 採用情報 - CloverWorks ( http://x/ )\n" + "-" * 75 + "\n", encoding="utf-8")
+        report.write_text("-" * 75 + "\nNEW: 採用情報 - 株式会社CloverWorks ( http://x/ )\n" + "-" * 75 + "\n", encoding="utf-8")
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.go("--report", str(report), "--skip-new", "--dry-run", "--explain-unreported")
         out = buf.getvalue()
         self.assertIn("NEW 1件", out)
-        self.assertIn("[報告なし] 消えるページ - CloverWorks", out)
+        self.assertIn("[報告なし] 消えるページ - 株式会社CloverWorks", out)
         self.assertIn("今のURLの状態: HTTP 404", out)   # 原因調べとして、実際のURLを1回取得する
 
     def test_command_job_and_job_name_override(self):
@@ -530,7 +530,7 @@ class UrlwatchE2E(unittest.TestCase):
     def test_wayback_failure_does_not_block(self):
         import watchlib.runners as runners
         report = self.root / "r.txt"
-        report.write_text("-" * 75 + "\nCHANGED: 採用情報 - CloverWorks ( http://x/ )\n" + "-" * 75 + "\n+新しい\n", encoding="utf-8")
+        report.write_text("-" * 75 + "\nCHANGED: 採用情報 - 株式会社CloverWorks ( http://x/ )\n" + "-" * 75 + "\n+新しい\n", encoding="utf-8")
         orig = runners.wayback_mod.capture
         runners.wayback_mod.capture = lambda url, **kw: ("", "HTTP 429")
         try:
@@ -716,7 +716,7 @@ class AiSummaryE2E(unittest.TestCase):
             self.assertIn("判定: 判断できない", m["content"])
             self.assertEqual(len(m["files"]), 1)
             name, data = m["files"][0]
-            self.assertRegex(name, r"^diff_\d{8}_\d{6}_CloverWorks\.txt$")
+            self.assertRegex(name, r"^diff_\d{8}_\d{6}_株式会社CloverWorks\.txt$")
             self.assertIn("追加された募集職種その0", data.decode())
         req = self.gemini.requests[0]
         self.assertEqual({k.lower(): v for k, v in req["headers"].items()}.get("x-goog-api-key"), "SECRET-KEY-123")   # キーはヘッダーで、URLには入れない

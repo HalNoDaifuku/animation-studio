@@ -12,11 +12,11 @@ schema_version: 1
 id: f9592965-785f-4bbc-9903-b74070996ed7
 slug: 100studio
 
-name: 100studio
-display_name: 100studio
+name: 株式会社HIKE
+display_name: 株式会社HIKE
 name_en: 100studio
-name_history: []
-
+name_history:
+  - 株式会社CREST(2023-02-17 に株式会社HIKEへ商号変更)
 founded_year: null
 
 location:

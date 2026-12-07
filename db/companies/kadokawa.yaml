@@ -10,8 +10,8 @@ schema_version: 1
 
 id: a090cee1-34f5-4ae5-a99e-ba1b7fee7cad
 slug: kadokawa
-name: KADOKAWA
-display_name: KADOKAWA
+name: 株式会社KADOKAWA
+display_name: 株式会社KADOKAWA
 name_en: KADOKAWA Corporation
 name_history: []
 
@@ -26,7 +26,7 @@ location:
 roles: []
 
 related_companies:
-  - name: KADOKAWAクリエイターズ
+  - name: 株式会社KADOKAWAクリエイターズ
     company_id: 9c5bcaec-38a9-4fa7-a4c9-074e4059874f
     relation: 子会社(アニメ制作の採用はこちら側)
 

@@ -15,8 +15,8 @@ id: cc022dc0-94b6-4505-9d2a-05613926a41f
 # slug: ファイル名・URL用の読みやすい別名。IDとは別物で、変えても参照は壊れない。
 slug: cloverworks
 
-name: 株式会社CloverWorks         # 現在の正式名称
-display_name: CloverWorks         # 通知・一覧での表示名
+name: 株式会社CloverWorks
+display_name: 株式会社CloverWorks
 name_en: CloverWorks Inc.
 # 社名変更の履歴(変更があったときだけ追記する)
 name_history: []

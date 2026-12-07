@@ -13,11 +13,11 @@ schema_version: 1
 id: 5a6383c5-2718-4e06-a93b-7dd5adaf14d6
 slug: ect
 
-name: ECT（エンターテインメント・クリエイター・チーム）（旧タケプランニング）
-display_name: ECT
+name: 株式会社ECT
+display_name: 株式会社ECT
 name_en: ECT
-name_history: []
-
+name_history:
+  - 合資会社タケプランニング(2019-06 に社名変更)
 founded_year: null
 
 location:

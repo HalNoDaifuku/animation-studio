@@ -12,11 +12,12 @@ schema_version: 1
 id: 4a1a9c9c-99ab-4a4e-9a05-e1107e912e7e
 slug: ashi-production
 
-name: 葦プロダクション
-display_name: 葦プロダクション
+name: 株式会社葦プロダクション
+display_name: 株式会社葦プロダクション
 name_en: null
-name_history: []
-
+name_history:
+  - 葦プロダクション(2007-11-01 に株式会社プロダクションリードへ社名変更)
+  - 株式会社プロダクションリード(2019-02-12 に株式会社葦プロダクションへ社名変更)
 founded_year: null
 
 location:

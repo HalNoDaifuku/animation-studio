@@ -13,11 +13,12 @@ schema_version: 1
 id: 63c9ffc0-3730-43bb-8047-7e0d11de22b1
 slug: benten-film
 
-name: BENTEN Film(旧ガイナ)
-display_name: BENTEN Film
+name: 株式会社BENTEN Film
+display_name: 株式会社BENTEN Film
 name_en: BENTEN Film
-name_history: []
-
+name_history:
+  - 株式会社福島ガイナックス(2018-08-09 に株式会社ガイナへ商号変更)
+  - 株式会社ガイナ(2025-09-18 に株式会社BENTEN Filmへ商号変更)
 founded_year: null
 
 location:

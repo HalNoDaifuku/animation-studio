@@ -12,11 +12,11 @@ schema_version: 1
 id: 77e2ed20-d950-4638-80a3-d5ec8d305cc8
 slug: studio-pierrot
 
-name: スタジオぴえろ
-display_name: スタジオぴえろ
+name: 株式会社スタジオぴえろ
+display_name: 株式会社スタジオぴえろ
 name_en: null
-name_history: []
-
+name_history:
+  - 株式会社ぴえろ(2025-08-01 に株式会社スタジオぴえろへ社名変更)
 founded_year: null
 
 location:

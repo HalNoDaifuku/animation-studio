@@ -13,8 +13,8 @@ schema_version: 1
 id: 1a49bea6-c389-4890-a5b9-72fb1ae82619
 slug: larx-entertainment
 
-name: ラークスエンタテインメント
-display_name: ラークスエンタテインメント
+name: 株式会社ラークスエンタテインメント
+display_name: 株式会社ラークスエンタテインメント
 name_en: null
 name_history: []
 
@@ -30,7 +30,7 @@ roles:
   - cg_3d
 
 related_companies:
-  - name: ひばりグループ(スタジオ雲雀)
+  - name: 株式会社スタジオ雲雀
     company_id: 33e66c59-f625-4b46-971b-5022fbe2bb1b
     relation: ひばりグループ統合採用サイトで募集(Excelの出典より)
 

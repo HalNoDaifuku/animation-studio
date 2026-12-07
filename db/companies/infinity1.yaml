@@ -13,11 +13,11 @@ schema_version: 1
 id: 47616b17-415b-4c48-81ee-a485faa85221
 slug: infinity1
 
-name: Infinity1
-display_name: Infinity1
+name: 株式会社Infinity1
+display_name: 株式会社Infinity1
 name_en: Infinity1
-name_history: []
-
+name_history:
+  - 株式会社しいたけデジタル(2026-03 に Infinity1 への社名変更を発表)
 founded_year: null
 
 location:

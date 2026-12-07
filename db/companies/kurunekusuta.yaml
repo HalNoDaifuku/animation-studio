@@ -13,11 +13,11 @@ schema_version: 1
 id: b1798284-748c-4d20-97af-d26b9dcc514f
 slug: kurunekusuta
 
-name: クルネクスタ(旧プロダクション・フォッシュ)
-display_name: クルネクスタ
+name: 株式会社クルネクスタ
+display_name: 株式会社クルネクスタ
 name_en: null
-name_history: []
-
+name_history:
+  - 株式会社プロダクション・フォッシュ(2026-07-31 に商号変更)
 founded_year: null
 
 location:

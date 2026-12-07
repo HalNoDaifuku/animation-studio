@@ -13,11 +13,11 @@ schema_version: 1
 id: 90921add-a7d9-45a2-86f7-fd2c7ad3e888
 slug: mc-hoorudingusu
 
-name: MCホールディングス(旧ミルキーカートゥーン)
-display_name: MCホールディングス
+name: 株式会社MCホールディングス
+display_name: 株式会社MCホールディングス
 name_en: null
-name_history: []
-
+name_history:
+  - 株式会社ミルキーカートゥーン(2020-03 に現商号へ変更)
 founded_year: null
 
 location:

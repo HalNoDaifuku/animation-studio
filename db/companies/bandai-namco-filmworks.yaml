@@ -12,11 +12,11 @@ schema_version: 1
 id: 512dc4c4-e5cc-40df-887c-20fa24757ba4
 slug: bandai-namco-filmworks
 
-name: バンダイナムコフィルムワークス
-display_name: バンダイナムコフィルムワークス
+name: 株式会社バンダイナムコフィルムワークス
+display_name: 株式会社バンダイナムコフィルムワークス
 name_en: null
-name_history: []
-
+name_history:
+  - 株式会社サンライズ(2022-04-14 に株式会社バンダイナムコフィルムワークスへ商号変更)
 founded_year: null
 
 location:

@@ -14,8 +14,8 @@ id: 24c7cee1-2d78-4ad4-b145-f5ba4ff7fca4
 # slug: ファイル名・URL用の読みやすい別名。IDとは別物で、変えても参照は壊れない。
 slug: bones
 
-name: 株式会社ボンズ              # 現在の正式名称
-display_name: BONES               # 通知・一覧での表示名
+name: 株式会社ボンズ
+display_name: 株式会社ボンズ
 name_en: BONES Inc.
 # 社名変更の履歴(変更があったときだけ追記する)
 name_history: []
