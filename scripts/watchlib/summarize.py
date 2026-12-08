@@ -13,6 +13,7 @@ import difflib
 import json
 import re
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from typing import Callable
@@ -25,10 +26,28 @@ FORMAT_ONLY_SUMMARY = "改行・空白・並び順など、表記だけが変わ
 DEFAULT_USER_TEMPLATE = "会社: {company}\nページ: {page}\n差分(追加は+、削除は-。長い場合は先頭のみ):\n{diff}"
 
 
-def build_system_prompt(options: dict) -> str:
-    """config/ai.yaml の instructions と examples から、システムプロンプトを組み立てる。"""
+def roles_listing(job_roles: dict | None) -> str:
+    """AIに見せる職種リスト。common.yaml の job_roles(名前・キーワード・除外語)から作る。"""
+    lines = []
+    for role in (job_roles or {}).values():
+        name = str(role.get("name") or "").strip()
+        if not name:
+            continue
+        kws = ", ".join(str(k) for k in role.get("keywords") or [])
+        exc = ", ".join(str(w) for w in role.get("exclude_words") or [])
+        hint = f"キーワード例: {kws}" + (f" / 除外: {exc}" if exc else "") if kws else ""
+        lines.append(f"- {name}" + (f"({hint})" if hint else ""))
+    return "\n".join(lines)
+
+
+def build_system_prompt(options: dict, job_roles: dict | None = None) -> str:
+    """config/ai.yaml の instructions と examples から、システムプロンプトを組み立てる。
+
+    {judgements} は判定に使える言葉、{roles} は職種リスト(job_roles から作る)に置き換わる。
+    """
     judgements = options.get("judgements") or list(DEFAULT_JUDGEMENTS)
     text = str(options.get("instructions") or "").rstrip().replace("{judgements}", " / ".join(str(j) for j in judgements))
+    text = text.replace("{roles}", roles_listing(job_roles))
     for i, ex in enumerate(options.get("examples") or [], 1):
         text += f"\n\n例{i}\n差分:\n{str(ex.get('diff', '')).rstrip(chr(10))}\n出力:\n{str(ex.get('output', '')).rstrip(chr(10))}"
     return text + "\n"
@@ -110,6 +129,38 @@ def judgement_of(summary: str | None) -> str:
     return ""
 
 
+def _norm(text: str) -> str:
+    return unicodedata.normalize("NFKC", text).strip().casefold()
+
+
+def roles_of(summary: str | None, role_names: dict[str, str]) -> list[str] | None:
+    """要約の「職種: ○○、△△」の行から、職種IDのリストを返す(role_names は 名前 → ID)。
+
+    - 「職種: なし」なら [](該当する職種なし)
+    - 職種の行がない、または書かれた名前がどれもリストにないなら None(AIの職種は使わない)
+    - リストにない名前は無視する(AIが作った名前を送り先にしない)。IDで書かれていても受け付ける。
+    """
+    line = ""
+    for ln in reversed((summary or "").strip().splitlines()):
+        m = re.match(r"\s*職種\s*[:：]\s*(.+?)\s*$", ln)
+        if m:
+            line = m.group(1)
+            break
+    if not line:
+        return None
+    if _norm(line) in ("なし", "該当なし", "なし。", "-", "ー"):
+        return []
+    by_name = {_norm(n): rid for n, rid in role_names.items()}
+    ids = set(role_names.values())
+    found: list[str] = []
+    for part in re.split(r"[、,，]", line):
+        key = _norm(part)
+        rid = by_name.get(key) or (part.strip() if part.strip() in ids else None)
+        if rid and rid not in found:
+            found.append(rid)
+    return found or None
+
+
 def added_lines(condensed: str) -> str:
     return "\n".join(ln[1:] for ln in condensed.splitlines() if ln.startswith("+") and not ln.startswith("+++"))
 
@@ -179,14 +230,16 @@ class Summarizer:
 
     def __init__(self, options: dict | None, api_key: str | None, *, opener: Callable = urllib.request.urlopen,
                  sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic,
-                 log: Callable[[str], None] = print):
+                 log: Callable[[str], None] = print, job_roles: dict | None = None):
         o = options or {}
         self.enabled = bool(o.get("enabled", False))
         self.api_key = (api_key or "").strip()
         self.model = str(o.get("model", "gemini-3.5-flash-lite"))
         self.base_url = str(o.get("base_url", DEFAULT_BASE_URL))
         self.max_per_run = int(o.get("max_per_run", 20))
-        self.system_prompt = build_system_prompt(o)
+        self.system_prompt = build_system_prompt(o, job_roles)
+        self.route_by_ai = bool(o.get("route_by_ai", False))      # 要約の「職種:」の行で、送り先の職種を決める(runners.py)
+        self.role_names = {str(r.get("name")).strip(): rid for rid, r in (job_roles or {}).items() if str(r.get("name") or "").strip()}
         irr = o.get("irrelevant_judgements")
         self.irrelevant_judgements = tuple(str(j) for j in irr) if isinstance(irr, list) else DEFAULT_IRRELEVANT_JUDGEMENTS
         self.user_template = str(o.get("user_template") or DEFAULT_USER_TEMPLATE)
@@ -202,6 +255,9 @@ class Summarizer:
         self.failed = 0
         self._quota_hit = False
         self._last_call: float | None = None
+
+    def roles_of(self, summary: str | None) -> list[str] | None:
+        return roles_of(summary, self.role_names)
 
     def summarize(self, company: str, page: str, body: str) -> tuple[str | None, str, str]:
         """戻り値は(要約, 要約なしの理由, 整形した差分)。要約があれば理由は空。"""

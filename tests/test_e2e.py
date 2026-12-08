@@ -618,6 +618,73 @@ class LogContentTest(unittest.TestCase):
             self.assertNotIn(secret, out)
 
 
+class AiRoleRoutingE2E(unittest.TestCase):
+    """サイト監視: AI要約の「職種:」の行で送り先を決める(summary.route_by_ai)。"""
+
+    BASE = "<html><body>" + "".join(f"<p>お知らせその{i}</p>" for i in range(3)) + "</body></html>"
+    ADD = "".join(f"<p>アニメーターを募集します。詳細はフォームからお問い合わせください({i})。</p>" for i in range(4))   # 職種のキーワードを含まない
+
+    def setUp(self):
+        import yaml
+        self.discord, self.web, self.gemini = MockDiscord(), MockWeb({"/p/": self.BASE}), helpers.MockGemini()
+        for s in (self.discord, self.web, self.gemini):
+            self.addCleanup(s.close)
+        self.yaml = yaml
+        self.env = {"DISCORD_BOT_TOKEN": "TOK", "GEMINI_API_KEY": "SECRET-KEY-123"}
+
+    def setup_root(self, *, roles, route=True):
+        company = load_sample("cloverworks")
+        company["monitors"] = [{"id": "p", "name": "採用ページ", "url": self.web.base + "/p/", "category": "recruit", "enabled": True,
+                                "roles": roles, "snippets": [], "skip_common_excludes": [], "urlwatch": {}}]
+        self.root = make_root(self.discord.base, roles_to_channels={"key_animator": CH_A, "production_assistant": CH_B},
+                              fallback=CH_FB, errors=CH_ERR, companies={"cloverworks": company})
+        p = self.root / "config" / "ai.yaml"
+        cfg = self.yaml.safe_load(p.read_text(encoding="utf-8"))
+        cfg["summary"].update({"enabled": True, "base_url": self.gemini.base, "request_interval_seconds": 0, "route_by_ai": route})
+        p.write_text(self.yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
+
+    def go(self):
+        return run(urlwatch_notify.main, "--root", str(self.root), "--urlwatch-cmd", URLWATCH, "--retry-wait", "0", "--skip-new", env=self.env)
+
+    def run_change(self, reply: str):
+        self.go()                                   # 1回目で基準を作る
+        self.discord.requests.clear()
+        self.web.pages["/p/"] = self.BASE.replace("</body>", self.ADD + "</body>")
+        self.gemini.replies = [reply]
+        self.go()
+        return lambda ch: [m for m in self.discord.messages(ch) if "変更検知" in m["content"]]
+
+    def test_ai_roles_decide_channels(self):
+        self.setup_root(roles=[])
+        sent = self.run_change("アニメーターの募集が追加されました。\n原画と制作進行の募集です。\n職種: 原画、制作進行\n判定: 募集開始・追加")
+        self.assertTrue(sent(CH_A) and sent(CH_B))
+        self.assertEqual(sent(CH_FB), [])
+
+    def test_ai_roles_none_goes_to_fallback(self):
+        self.setup_root(roles=[])
+        sent = self.run_change("お知らせが追加されました。\n職種は読み取れません。\n職種: なし\n判定: 募集開始・追加")
+        self.assertTrue(sent(CH_FB))
+        self.assertEqual(sent(CH_A) + sent(CH_B), [])
+
+    def test_role_specific_page_keeps_its_roles_when_ai_says_none(self):
+        self.setup_root(roles=["production_assistant"])
+        sent = self.run_change("お知らせが追加されました。\n職種は読み取れません。\n職種: なし\n判定: 募集開始・追加")
+        self.assertTrue(sent(CH_B))
+        self.assertEqual(sent(CH_FB) + sent(CH_A), [])
+
+    def test_unknown_role_name_falls_back_to_keywords(self):
+        self.setup_root(roles=[])   # キーワードの職種もないので、fallback のまま
+        sent = self.run_change("募集が追加されました。\n作り話の職種です。\n職種: 宇宙飛行士\n判定: 募集開始・追加")
+        self.assertTrue(sent(CH_FB))
+        self.assertEqual(sent(CH_A) + sent(CH_B), [])
+
+    def test_route_by_ai_off_uses_keywords_only(self):
+        self.setup_root(roles=[], route=False)
+        sent = self.run_change("アニメーターの募集が追加されました。\n原画の募集です。\n職種: 原画\n判定: 募集開始・追加")
+        self.assertTrue(sent(CH_FB))
+        self.assertEqual(sent(CH_A), [])
+
+
 class AiSummaryE2E(unittest.TestCase):
     """変更通知のAI要約: 要約+差分ファイル、上限・失敗・短い差分・エラーの扱い。"""
 

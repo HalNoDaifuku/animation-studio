@@ -158,7 +158,7 @@ def main(argv=None) -> int:
                 hashes[str(rec["name"])] = str(rec["hash"])   # 同じ名前が複数あれば(再取得)、あとのものを使う
             except (ValueError, KeyError, TypeError):
                 continue
-    summarizer = Summarizer(cfg.ai.get("summary"), os.environ.get("GEMINI_API_KEY"))
+    summarizer = Summarizer(cfg.ai.get("summary"), os.environ.get("GEMINI_API_KEY"), job_roles=cfg.job_roles)
     sent = run_urlwatch_report(cfg, report_text, infos, bot, dry_run=args.dry_run, summarizer=summarizer,
                                skip_new=args.skip_new, baseline=args.baseline, use_wayback=args.wayback, entries=entries,
                                explain_unreported=args.explain_unreported, hashes=hashes, revert_history=revert_history(cfg), revert_stable_hours=revert_stable_hours(cfg),

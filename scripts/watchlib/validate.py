@@ -159,6 +159,12 @@ def check_ai(c: _Collector, cfg: Config) -> None:
                 c.error(f"{f}: summary.irrelevant_judgements", f"「{j}」は judgements にありません")
     if isinstance(s.get("instructions"), str) and "{judgements}" not in s["instructions"]:
         c.warn(f"{f}: summary.instructions", "{judgements} がありません。判定に使える言葉がAIに伝わりません")
+    route = s.get("route_by_ai")
+    if route is not None and not isinstance(route, bool):
+        c.error(f"{f}: summary.route_by_ai", "true か false で書いてください")
+        route = None
+    if route and isinstance(s.get("instructions"), str) and "{roles}" not in s["instructions"]:
+        c.error(f"{f}: summary.instructions", "route_by_ai が true なのに {roles}(職種リスト)がありません。AIが職種を選べません")
     tmpl = s.get("user_template")
     if tmpl is not None:
         if not isinstance(tmpl, str) or "{diff}" not in tmpl:
@@ -180,6 +186,12 @@ def check_ai(c: _Collector, cfg: Config) -> None:
         last = str(ex["output"]).strip().splitlines()[-1]
         if judgements and not any(last.strip() == f"判定: {j}" for j in judgements):
             c.error(w, f"output の最後の行は「判定: ○○」で、○○は judgements のどれかにしてください(今: {last[:30]})")
+        if route:
+            from .summarize import roles_of
+            names = {str(r.get("name")).strip(): rid for rid, r in (cfg.job_roles or {}).items() if isinstance(r, dict) and str(r.get("name") or "").strip()}
+            ids = roles_of(str(ex["output"]), names)
+            if ids is None and not re.search(r"(?m)^\s*職種\s*[:：]\s*(なし|該当なし)\s*$", str(ex["output"])):
+                c.error(w, "output に「職種: ○○」の行がないか、○○が職種リストの名前ではありません(職種なしなら「職種: なし」)")
 
 
 def check_common(c: _Collector, cfg: Config) -> None:

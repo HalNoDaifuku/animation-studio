@@ -11,6 +11,8 @@
      (false なら、会社の roles を書いたときだけ職種で分け、書いていなければ種別のチャンネルへ送る)。
   4. 職種 → チャンネルは config/discord.yaml の channels.roles。未設定の職種があれば fallback へ
   5. 同じチャンネルに複数の職種が割り当てられていても、1回しか送らない
+  6. サイト監視で AI要約の「職種:」の行があるとき(ai.yaml の summary.route_by_ai)は、1〜3 の代わりに、
+     AIが選んだ職種へ送る(targets_from_ai_roles)。AIが使えない・職種の行がないときは、1〜3 のまま。
 """
 from __future__ import annotations
 
@@ -89,6 +91,26 @@ def effective_type(cfg: Config, company: dict) -> str:
     ctype = company.get("type") or "studio"
     types = (getattr(cfg, "common", None) or {}).get("company_types") or {}
     return "studio" if (types.get(ctype) or {}).get("route_like_studio") else ctype
+
+
+def targets_from_ai_roles(cfg: Config, company: dict, hint_roles: list[str] | None, ai_roles: list[str] | None) -> list[Target] | None:
+    """AIが選んだ職種(要約の「職種:」の行)から、送り先を作る。使わないときは None(キーワードの結果のまま)。
+
+    - ai_roles が None(職種の行がない・名前がリストにない): None
+    - 候補は、監視URLの roles(職種専用のページ)があればそれだけ、なければ全職種。候補にない職種は無視する
+    - 「なし」(空のリスト): 職種専用でないページは、種別のチャンネル → fallback へ。職種専用のページは None(その職種の全部へ)
+    - 職種専用のページで、AIの職種が候補に1つもなければ None
+    """
+    if ai_roles is None:
+        return None
+    ctype = effective_type(cfg, company)
+    if not ai_roles:
+        return None if hint_roles else resolve_channels([], cfg.discord_channels, ctype)
+    candidates = set(hint_roles) if hint_roles else set(cfg.job_roles)
+    picked = [r for r in ai_roles if r in candidates]
+    if not picked:
+        return None
+    return resolve_channels(picked, cfg.discord_channels, ctype)
 
 
 def resolve_channels(role_ids: list[str], discord_channels: dict, company_type: str | None = None) -> list[Target]:

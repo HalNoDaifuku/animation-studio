@@ -15,7 +15,7 @@ from .discord import DiscordError
 from .messages import (build_diff_message, build_error_message, build_summary_message, build_feed_error_message, build_sns_message,
                        split_long_text, CHUNK_LIMIT, JST)
 from .report import ReportEntry, parse_report
-from .routing import Target, effective_type, pick_roles, resolve_channels
+from .routing import Target, effective_type, pick_roles, resolve_channels, targets_from_ai_roles
 from .rsshub import Feed, FeedFetchError, fetch_feed, fetch_youtube, fetch_youtube_api, is_retweet
 from .state import State
 from .urlwatch_jobs import JobInfo
@@ -548,6 +548,14 @@ def run_urlwatch_report(cfg: Config, report_text: str, infos: list[JobInfo], bot
                 if summary and irr_web and judged in getattr(summarizer, "irrelevant_judgements", ("採用と無関係",)):
                     targets = [Target(irr_web)]
                     log(f"[関連判定] {judged}: {entry.name} → 関係ない通知用のチャンネル")
+                elif summary and getattr(summarizer, "route_by_ai", False):
+                    ai_roles = summarizer.roles_of(summary)
+                    by_ai = targets_from_ai_roles(cfg, company, info.roles, ai_roles)
+                    if by_ai is not None:
+                        log(f"[職種判定] {entry.name}: AIの職種 {','.join(ai_roles) or 'なし'} → {_where(by_ai)}(キーワードでは {_where(targets)})")
+                        targets = by_ai
+                    else:
+                        log(f"[職種判定] {entry.name}: AIの職種を使えないため、キーワードの結果のまま → {_where(targets)}")
                 log(f"[要約] {entry.name}: " + (f"要約しました({len(summary)}字)" if summary
                                                   else f"要約なし({note})"))
             else:
