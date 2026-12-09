@@ -29,17 +29,17 @@ discord:
       sns: "1570905504903987392"
       web: "1570905560688099579"
     roles:
-      producer: null                  # プロデューサー
+      producer: "1580104815336226937"                  # プロデューサー
       production_desk: "1570449810496946367"           # 制作デスク
       production_assistant: "1566022187847122954"      # 制作進行
       setting_production: "1570449904587776070"        # 設定制作
       director: "1566022165000757299"                  # 演出
-      storyboard: null                # 絵コンテ
+      storyboard: "1580104576541921411"                # 絵コンテ
       script: "1570450353621835916"                    # 脚本
       animation_director: "1570450089111978104"        # 作画監督
       key_animator: "1566022091487322192"              # 原画
       in_between: "1566022108234911814"                # 動画
-      in_between_check: null          # 動画検査
+      in_between_check: "1580104906797482004"          # 動画検査
       fx_animator: "1570450873425993738"               # エフェクト作画
       finishing: "1566022344730746900"                 # 仕上げ
       color_design: "1570449663885058139"              # 色彩設計
@@ -47,15 +47,15 @@ discord:
       art_direction: "1570449472989696031"             # 美術設定・美術監督
       compositing: "1566021979067256912"               # 撮影
       cg_3d: "1566022061770539079"                     # 3DCG(工程指定なし)
-      cg_director: null               # CGディレクター・CGスーパーバイザー
-      cg_production: null             # CG制作進行・CGプロデューサー
+      cg_director: "1580105427583246397"               # CGディレクター・CGスーパーバイザー
+      cg_production: "1580105524391846059"             # CG制作進行・CGプロデューサー
       cg_modeler: "1570451088967077938"                # キャラクター・メカモデリング
       cg_bg_modeler: "1570449095599071324"             # 背景モデリング(3D背景)
-      cg_texture_shader: null         # テクスチャ・マテリアル・シェーダー
+      cg_texture_shader: "1580105145750913095"         # テクスチャ・マテリアル・シェーダー
       cg_rigger: "1570449276453261453"                 # リギング・キャラクターセットアップ
       cg_animator: "1570448428603940985"               # 3Dアニメーター
       cg_mocap: "1570448506592698490"                  # モーションキャプチャ
-      cg_layout: null                 # 3Dレイアウト・カメラ
+      cg_layout: "1580105247244947466"                 # 3Dレイアウト・カメラ
       cg_effects: "1566022280314888333"                # CGエフェクト(VFX)
       cg_lighting_compositing: "1570448680224563230"   # ライティング・CGコンポジット
       cg_technical: "1570448856385065080"              # テクニカルアーティスト
