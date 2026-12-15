@@ -224,6 +224,13 @@ def check_common(c: _Collector, cfg: Config) -> None:
         if not _is_str_list(exs):
             c.error(w, "exclude_words は文字列のリストにしてください(空は [])")
             exs = []
+        igs = role.get("ignore_words", [])
+        if not _is_str_list(igs):
+            c.error(w, "ignore_words は文字列のリストにしてください(空は [])")
+        else:
+            for word in igs:
+                if not any(k in word for k in kws):
+                    c.warn(w, f"ignore_words「{word}」は、この職種のキーワードを含まないため、効果がありません")
         for label, words in (("keywords", kws), ("exclude_words", exs)):
             if len(set(words)) != len(words):
                 c.warn(w, f"{label} に重複があります")

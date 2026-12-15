@@ -35,7 +35,8 @@ def roles_listing(job_roles: dict | None) -> str:
             continue
         kws = ", ".join(str(k) for k in role.get("keywords") or [])
         exc = ", ".join(str(w) for w in role.get("exclude_words") or [])
-        hint = f"キーワード例: {kws}" + (f" / 除外: {exc}" if exc else "") if kws else ""
+        ign = ", ".join(str(w) for w in role.get("ignore_words") or [])
+        hint = f"キーワード例: {kws}" + (f" / 除外: {exc}" if exc else "") + (f" / 次の語は別の職種なので数えない: {ign}" if ign else "") if kws else ""
         lines.append(f"- {name}" + (f"({hint})" if hint else ""))
     return "\n".join(lines)
 

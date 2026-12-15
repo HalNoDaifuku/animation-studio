@@ -37,14 +37,26 @@ def keyword_in_text(keyword: str, text: str) -> bool:
     return keyword in text
 
 
+def mask_ignored(text: str, words: list[str]) -> str:
+    """ignore_words(別の職種の言い方)を本文から消す。大文字小文字は区別しない。"""
+    for w in sorted((w for w in words if w), key=len, reverse=True):   # 長い語から(「3DCGエフェクト」を「CGエフェクト」より先に)
+        text = re.sub(re.escape(w), " ", text, flags=re.IGNORECASE)
+    return text
+
+
 def match_roles(text: str, entries: list[dict], job_roles: dict) -> list[str]:
-    """本文に、職種のキーワードがあり、その職種の除外語がないもの。"""
+    """本文に、職種のキーワードがあり、その職種の除外語がないもの。
+
+    職種の ignore_words(例: エフェクト作画の「3DCGエフェクト」)は、その職種の判定のときだけ本文から消してから、
+    キーワードを探す。除外語と違い、同じ本文にほかの言い方で本物の募集があれば、その職種にも送る。
+    """
     matched: list[str] = []
     for entry in entries:
         role = job_roles.get(entry["id"])
         if not role:
             continue
-        if not any(keyword_in_text(k, text) for k in role.get("keywords") or []):
+        seen = mask_ignored(text, role.get("ignore_words") or [])
+        if not any(keyword_in_text(k, seen) for k in role.get("keywords") or []):
             continue
         if any(keyword_in_text(w, text) for w in role_exclude_words(job_roles, entry)):
             continue

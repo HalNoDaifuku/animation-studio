@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import json
 import unittest
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -44,6 +45,21 @@ class RoutingTest(unittest.TestCase):
         self.assertTrue(keyword_in_text("3DCG", "3DCGアーティスト募集"))
         self.assertTrue(keyword_in_text("原画", "動画と原画を募集"))
         self.assertFalse(keyword_in_text("", "x"))
+
+    def test_ignore_words_keep_3d_effects_and_descriptions_out_of_2d_effects(self):
+        cfg, _ = cfg_with()
+        company = cfg.company("cloverworks")
+        # 3DCGエフェクトは、CGエフェクトだけ(エフェクト作画には送らない)
+        got = pick_roles(cfg, company, text="・3DCGエフェクトアーティスト")
+        self.assertIn("cg_effects", got)
+        self.assertNotIn("fx_animator", got)
+        # 撮影の説明文にある「エフェクトを加える」は、撮影だけ
+        self.assertEqual(pick_roles(cfg, company, text="撮影 素材を組み合わせ、エフェクトや動きを加えるなどで映像を作る業務です"), ["compositing"])
+        # 本物のエフェクト作画の募集があれば、同じ本文に3Dがあっても送る
+        got = pick_roles(cfg, company, text="3DCGエフェクトアーティストと、エフェクトアニメーターを募集")
+        self.assertIn("fx_animator", got)
+        self.assertIn("cg_effects", got)
+        self.assertEqual(pick_roles(cfg, company, text="エフェクト作画を募集"), ["fx_animator"])
 
     def test_pick_roles_narrows_by_text_and_exclude_words(self):
         cfg, _ = cfg_with()
@@ -726,7 +742,7 @@ class RelevanceTest(unittest.TestCase):
                               ai={}, job_roles={}, company=lambda s: {})
         feed = Feed(key="c:x:user:a", company_id="1", company_slug="c", company_name="会社", platform="x", platform_label="X",
                     kind="user", label="x", url="u", request_url="http://hub/1")
-        items = [FeedItem(id=str(i), text=f"投稿{i}", url=f"http://x/{i}", published="2026-11-13T00:00:00Z") for i in range(n)]
+        items = [FeedItem(id=str(i), text=f"投稿{i}", url=f"http://x/{i}", published=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")) for i in range(n)]   # 古い投稿の除外(max_age_days)に当たらないよう、今の日時にする
         state = State(None)
         state.mark(feed.key, ["old"])
         classifier = Classifier({"enabled": True, "instructions": "指示", "request_interval_seconds": 0, **opts}, key,
