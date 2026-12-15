@@ -714,7 +714,7 @@ class MultiInstanceTest(unittest.TestCase):
 class RelevanceTest(unittest.TestCase):
     """SNSの就活関連判定: 関係なしだけ別のチャンネルへ。判定できなければ、今までどおり。"""
 
-    def _run(self, answers, irrelevant="IRR", n=3, key="K", **opts):
+    def _run(self, answers, irrelevant="IRR", n=3, key="K", job_roles=None, roles_ch=None, **opts):
         import io
         import json
         import urllib.request
@@ -738,19 +738,38 @@ class RelevanceTest(unittest.TestCase):
 
         import urllib.error
         cfg = SimpleNamespace(sns={"fetch": {"retry_rounds": 0, "concurrency": 1, "rate_limit": {"enabled": False}}, "exclude_retweets": False},
-                              discord_channels={"errors": "E", "fallback": "FB", "roles": {}, "types": {}, "irrelevant": {"sns": irrelevant}},
-                              ai={}, job_roles={}, company=lambda s: {})
+                              discord_channels={"errors": "E", "fallback": "FB", "roles": roles_ch or {}, "types": {}, "irrelevant": {"sns": irrelevant}},
+                              ai={}, job_roles=job_roles or {}, company=lambda s: {})
         feed = Feed(key="c:x:user:a", company_id="1", company_slug="c", company_name="会社", platform="x", platform_label="X",
                     kind="user", label="x", url="u", request_url="http://hub/1")
         items = [FeedItem(id=str(i), text=f"投稿{i}", url=f"http://x/{i}", published=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")) for i in range(n)]   # 古い投稿の除外(max_age_days)に当たらないよう、今の日時にする
         state = State(None)
         state.mark(feed.key, ["old"])
         classifier = Classifier({"enabled": True, "instructions": "指示", "request_interval_seconds": 0, **opts}, key,
-                                opener=opener, sleep=lambda s: None, log=lambda m: None)
+                                opener=opener, sleep=lambda s: None, log=lambda m: None, job_roles=job_roles)
         bot = _Bot()
         run_rsshub(cfg, [feed], state, bot, dry_run=False, fetch=lambda u: items, request_interval=0, error_renotify_hours=0,
                    sleep=lambda s: None, log=lambda m: None, classifier=classifier)
         return bot.sent, classifier
+
+    ROLES = {"key_animator": {"name": "原画", "keywords": ["原画"]}, "in_between": {"name": "動画", "keywords": ["動画"]}}
+    ROLE_CH = {"key_animator": "CHA", "in_between": "CHB"}
+
+    def test_ai_roles_decide_channels_for_relevant_posts(self):
+        sent, c = self._run(["判定: 関係あり\n理由: 募集\n職種: 原画、動画", "判定: 関係あり\n理由: 説明会\n職種: なし", "判定: 関係なし\n理由: 宣伝\n職種: なし"],
+                            job_roles=self.ROLES, roles_ch=self.ROLE_CH, route_by_ai=True)
+        self.assertEqual(sorted(ch for ch, _ in sent), ["CHA", "CHB", "FB", "IRR", "IRR"])   # 1件目→原画・動画、2件目→fallback、3件目→関係なし(本文+判定)
+
+    def test_route_by_ai_off_or_unusable_roles_keep_keyword_targets(self):
+        sent, _ = self._run(["判定: 関係あり\n理由: 募集\n職種: 原画"] * 2, job_roles=self.ROLES, roles_ch=self.ROLE_CH, n=2)
+        self.assertEqual([ch for ch, _ in sent], ["FB", "FB"])           # route_by_ai なし: キーワード(なし)→ fallback
+        sent, _ = self._run(["判定: 関係あり\n理由: 募集\n職種: 宇宙飛行士", "判定: 関係あり\n理由: 募集"], job_roles=self.ROLES, roles_ch=self.ROLE_CH,
+                            n=2, route_by_ai=True)
+        self.assertEqual([ch for ch, _ in sent], ["FB", "FB"])           # リストにない名前・職種の行なし: キーワードのまま
+
+    def test_route_by_ai_works_without_irrelevant_channel(self):
+        sent, _ = self._run(["判定: 関係あり\n理由: 募集\n職種: 原画"], irrelevant=None, n=1, job_roles=self.ROLES, roles_ch=self.ROLE_CH, route_by_ai=True)
+        self.assertEqual([ch for ch, _ in sent], ["CHA"])
 
     def test_irrelevant_goes_to_other_channel(self):
         sent, c = self._run(["判定: 関係あり\n理由: 募集", "判定: 関係なし\n理由: 宣伝", "判定: 関係あり\n理由: 採用"])

@@ -171,15 +171,23 @@ def _process_feed(cfg: Config, feed: Feed, items: list, state: State, bot, resul
         targets = _targets(cfg, company, feed.hint_roles, item.text, dry_run)
         irrelevant_ch = (cfg.discord_channels.get("irrelevant") or {}).get("sns")
         verdict_note = ""
-        if classifier is not None and classifier.enabled and irrelevant_ch and targets:
+        if classifier is not None and classifier.enabled and (irrelevant_ch or getattr(classifier, "route_by_ai", False)) and targets:
             verdict, reason = classifier.judge(feed.company_name, item.text)
-            if verdict is False:
+            if verdict is False and irrelevant_ch:
                 targets = [Target(irrelevant_ch)]
                 # 投稿の本文はそのまま送り、AI判定は別のメッセージにする(手動で転送するとき、余計なものが付かないように)
                 verdict_note = f"🤖 AI判定: 就活に関係なし\n理由: {reason or '不明'}"
                 log(f"[関連判定] 関係なし: {feed.company_name} / {_safe(item.text, 60)}(理由: {_safe(reason, 60)})")
             elif verdict is None and reason:
                 log(f"[関連判定] 判定できないため、関係ありとして送ります: {reason}")
+            elif verdict and getattr(classifier, "route_by_ai", False):
+                ai_roles = classifier.last_roles
+                by_ai = targets_from_ai_roles(cfg, company, feed.hint_roles, ai_roles)
+                if by_ai is not None:
+                    log(f"[職種判定] {feed.company_name} / {_safe(item.text, 40)}: AIの職種 {','.join(ai_roles) or 'なし'} → {_where(by_ai)}(キーワードでは {_where(targets)})")
+                    targets = by_ai
+                else:
+                    log(f"[職種判定] {feed.company_name}: AIの職種を使えないため、キーワードの結果のまま → {_where(targets)}")
         if not targets:
             result.send_failures.append(f"{feed.key}: 送り先チャンネルがありません(config/discord.yaml を確認)")
             continue

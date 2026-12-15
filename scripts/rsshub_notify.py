@@ -100,7 +100,7 @@ def main(argv=None) -> int:
                         retry_rounds=args.retry_rounds, retry_wait=args.retry_wait,
                         request_interval=args.request_interval,
                         youtube_api_key=os.environ.get("YOUTUBE_API_KEY") or None,
-                        classifier=Classifier(cfg.ai.get("relevance"), os.environ.get("GEMINI_API_KEY")))
+                        classifier=Classifier(cfg.ai.get("relevance"), os.environ.get("GEMINI_API_KEY"), job_roles=cfg.job_roles))
     print(f"送信 {result.sent}件 / 上限で省略 {result.skipped}件 / 取得エラー {len(result.errors)}件 / 送信失敗 {len(result.send_failures)}件")
     for line in result.send_failures:
         print(f"[送信失敗] {line}")

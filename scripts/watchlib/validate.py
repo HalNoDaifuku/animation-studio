@@ -117,6 +117,12 @@ def _check_relevance(c: _Collector, cfg: Config, f: str) -> None:
                 tmpl.format(company="", text="")
             except (KeyError, IndexError, ValueError) as e:
                 c.error(f"{f}: relevance.user_template", f"使えるのは {{company}} {{text}} だけです({e})")
+    route = r.get("route_by_ai")
+    if route is not None and not isinstance(route, bool):
+        c.error(f"{f}: relevance.route_by_ai", "true か false で書いてください")
+        route = None
+    if route and isinstance(r.get("instructions"), str) and "{roles}" not in r["instructions"]:
+        c.error(f"{f}: relevance.instructions", "route_by_ai が true なのに {roles}(職種リスト)がありません。AIが職種を選べません")
     for i, ex in enumerate(r.get("examples") or [], 1):
         w = f"{f}: relevance.examples[{i}]"
         if not isinstance(ex, dict) or not str(ex.get("text", "")).strip() or not str(ex.get("output", "")).strip():
@@ -125,6 +131,12 @@ def _check_relevance(c: _Collector, cfg: Config, f: str) -> None:
         first = str(ex["output"]).strip().splitlines()[0].strip()
         if first not in ("判定: 関係あり", "判定: 関係なし"):
             c.error(w, f"output の1行目は「判定: 関係あり」か「判定: 関係なし」にしてください(今: {first[:30]})")
+        if route:
+            from .summarize import roles_of
+            names = {str(rr.get("name")).strip(): rid for rid, rr in (cfg.job_roles or {}).items() if isinstance(rr, dict) and str(rr.get("name") or "").strip()}
+            out = str(ex["output"])
+            if roles_of(out, names) is None and not re.search(r"(?m)^\s*職種\s*[:：]\s*(なし|該当なし)\s*$", out):
+                c.error(w, "output に「職種: ○○」の行がないか、○○が職種リストの名前ではありません(職種なしなら「職種: なし」)")
 
 
 def check_ai(c: _Collector, cfg: Config) -> None:
