@@ -46,6 +46,15 @@ class RoutingTest(unittest.TestCase):
         self.assertTrue(keyword_in_text("原画", "動画と原画を募集"))
         self.assertFalse(keyword_in_text("", "x"))
 
+    def test_generic_animator_role_and_3d_animator_are_separate(self):
+        cfg, _ = cfg_with()
+        company = cfg.company("cloverworks")
+        self.assertEqual(pick_roles(cfg, company, text="アニメーターを募集します"), ["animator_general"])
+        self.assertEqual(pick_roles(cfg, company, text="作画スタッフ募集"), ["animator_general"])
+        self.assertEqual(pick_roles(cfg, company, text="3Dアニメーター募集"), ["cg_animator"])      # 3Dは作画ではない
+        got = pick_roles(cfg, company, text="アニメーター(原画・動画)募集")
+        self.assertTrue({"animator_general", "key_animator", "in_between"} <= set(got))
+
     def test_ignore_words_keep_3d_effects_and_descriptions_out_of_2d_effects(self):
         cfg, _ = cfg_with()
         company = cfg.company("cloverworks")

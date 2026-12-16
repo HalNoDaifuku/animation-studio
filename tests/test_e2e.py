@@ -1,3 +1,4 @@
+import yaml
 import os
 import shutil
 import subprocess
@@ -552,7 +553,7 @@ class SetupChannelsE2E(unittest.TestCase):
         posts = [r["json"] for r in discord.requests if r["method"] == "POST"]
         self.assertEqual(posts[0]["type"], 4)                                           # カテゴリ
         names = [p["name"] for p in posts if p["type"] == 0]
-        self.assertEqual(len(names), 2 + 33)                                            # fallback+errors+全33職種(本文から全職種に振り分けるため)
+        self.assertEqual(len(names), 2 + len(yaml.safe_load((helpers.REPO / "config" / "common.yaml").read_text(encoding="utf-8"))["job_roles"]))   # fallback+errors+全職種(本文から全職種に振り分けるため)
         self.assertIn("key-animator", names)
         self.assertTrue(all("parent_id" in p for p in posts if p["type"] == 0))
         before = len(posts)

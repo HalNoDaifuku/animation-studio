@@ -82,6 +82,14 @@ job_roles:
     name: 脚本
     keywords: [脚本, シナリオ]
     exclude_words: [TRPG, マーダーミステリー, マダミス, 舞台脚本]
+  # animator_general は「アニメーター募集」「作画スタッフ募集」など、原画・動画の工程を指定しない作画の募集用の総称
+  # (3DCG の cg_3d と同じ考え方)。原画・動画と書いてある募集は、下の key_animator / in_between を使う。
+  animator_general:
+    name: 作画(工程指定なし)
+    keywords: [アニメーター, 作画スタッフ, デジタル作画, アナログ作画, 作画職, 作画研修]
+    exclude_words: [アニメーター展, アニメーターズ・]
+    # 3Dアニメーターは、cg_animator(3Dアニメーター)の職種
+    ignore_words: [3Dアニメーター, 3DCGアニメーター, CGアニメーター, 3D アニメーター, CG アニメーター, モーションアニメーター, ゲームアニメーター]
   animation_director:
     name: 作画監督
     keywords: [作画監督, 作監]
