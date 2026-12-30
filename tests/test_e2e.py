@@ -747,6 +747,33 @@ class AiSummaryE2E(unittest.TestCase):
         others = [m for m in self.changed_msgs() if m not in irr]
         self.assertEqual(others, [])
 
+    def _wayback_run(self, replies):
+        import watchlib.runners as runners
+        calls = []
+        orig = runners.wayback_mod.capture
+        runners.wayback_mod.capture = lambda url, **kw: (calls.append(url) or ("https://web.archive.org/web/1/" + url, ""))
+        try:
+            self.gemini.replies = replies
+            self.change(self.LONG_ADD)
+            self.go("--skip-new", "--wayback")
+        finally:
+            runners.wayback_mod.capture = orig
+        return calls
+
+    def test_wayback_is_skipped_when_ai_judges_irrelevant_or_unchanged(self):
+        calls = self._wayback_run(["作品情報の追加です。\n採用との関係はありません。\n職種: なし\n判定: 採用と無関係",
+                                   "表記だけの変更です。\n採用に関わる変更はありません。\n職種: なし\n判定: 変更なし"])
+        self.assertEqual(calls, [])                                           # 保存しない
+        msgs = self.changed_msgs()
+        self.assertTrue(msgs)
+        self.assertTrue(all("Wayback" not in m["content"] for m in msgs))     # 通知にも Wayback の行は出ない
+
+    def test_wayback_is_saved_when_ai_judges_relevant_or_cannot_judge(self):
+        calls = self._wayback_run(["職種が追加されました。\n新しい職種の募集です。\n職種: 制作進行\n判定: 募集開始・追加",
+                                   "判断できない変更です。\n詳細は不明です。\n職種: なし\n判定: 判断できない"])
+        self.assertEqual(len(calls), 2)                                       # 無関係でなければ、今までどおり保存する
+        self.assertTrue(all("Wayback: https://web.archive.org/" in m["content"] for m in self.changed_msgs()))
+
     def test_format_only_change_is_judged_unchanged_without_ai_and_goes_to_irrelevant(self):
         import yaml
         CH_IRR = "100000000000000009"

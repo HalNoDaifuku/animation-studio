@@ -535,16 +535,26 @@ def run_urlwatch_report(cfg: Config, report_text: str, infos: list[JobInfo], bot
         else:
             targets = _targets(cfg, company, info.roles, changed_text(entry.body), dry_run)
             archive_url = archive_status = ""
-            if use_wayback and not dry_run:
+
+            def save_to_wayback(url: str = shown_url) -> tuple[str, str]:
                 wb = cfg.network.get("wayback") or {}
-                archive_url, archive_status = (capture or (lambda u: wayback_mod.capture(
+                saved, status = (capture or (lambda u: wayback_mod.capture(
                     u, timeout=int(wb.get("timeout_seconds", 60)), retries=int(wb.get("retries", 2)),
-                    wait=float(wb.get("retry_wait_seconds", 10)))))(shown_url)
-                if archive_status:
-                    archive_status = f"保存失敗({archive_status})"
+                    wait=float(wb.get("retry_wait_seconds", 10)))))(url)
+                return saved, (f"保存失敗({status})" if status else "")
+
             use_ai = summarizer is not None and summarizer.enabled and entry.status == "CHANGED"
+            if use_wayback and not dry_run and not use_ai:
+                archive_url, archive_status = save_to_wayback()
             if use_ai:
                 summary, note, condensed = summarizer.summarize(info.company_name, entry.name, entry.body)
+                judged = judgement_of(summary)
+                irrelevant_judged = bool(summary) and judged in getattr(summarizer, "irrelevant_judgements", ("採用と無関係",))
+                if use_wayback and not dry_run:   # AIが「採用と無関係」「変更なし」と判定した変更は、Wayback Machine に保存しない(保存は要約のあと)
+                    if irrelevant_judged:
+                        log(f"[Wayback] {entry.name}: AIの判定が「{judged}」のため、保存しません")
+                    else:
+                        archive_url, archive_status = save_to_wayback()
                 stamp = (now() if now else datetime.now(JST)).strftime("%Y%m%d_%H%M%S")   # 年月日_時分秒(日本時間)
                 fname = re.sub(r'[\\/:*?"<>|\s]+', "_", f"diff_{stamp}_{info.company_name}") + ".txt"
                 attachment = (fname, (f"{entry.name}\nURL: {shown_url}\n\n" + entry.body).encode("utf-8"))
@@ -552,8 +562,7 @@ def run_urlwatch_report(cfg: Config, report_text: str, infos: list[JobInfo], bot
                                                   archive_url=archive_url, archive_status=archive_status,
                                                   summary=summary, note=note)]
                 irr_web = (cfg.discord_channels.get("irrelevant") or {}).get("web")
-                judged = judgement_of(summary)
-                if summary and irr_web and judged in getattr(summarizer, "irrelevant_judgements", ("採用と無関係",)):
+                if irrelevant_judged and irr_web:
                     targets = [Target(irr_web)]
                     log(f"[関連判定] {judged}: {entry.name} → 関係ない通知用のチャンネル")
                 elif summary and getattr(summarizer, "route_by_ai", False):
